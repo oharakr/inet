@@ -35,7 +35,13 @@ double RayleighFading::computePathLoss(mps propagationSpeed, Hz frequency, m dis
     double freeSpacePathLoss = computeFreeSpacePathLoss(waveLength, distance, alpha, systemLoss);
     double x = normal(0, 1);
     double y = normal(0, 1);
-    return freeSpacePathLoss * sqrt(x * x + y * y);
+    // LabSCim: revert of upstream commit dca3dd3 (issue #956), restoring the pre-4.4.2 form.
+    // Rayleigh fading makes the signal *amplitude* Rayleigh-distributed, so the *power* gain is
+    // exponential with unit mean: 0.5 * (x^2 + y^2). The upstream form, sqrt(x^2 + y^2), applies
+    // an amplitude variate to a power ratio: its mean is sqrt(pi/2) = 1.2533, i.e. +0.97 dB of
+    // average gain over free space, and deep fades essentially disappear.
+    // See this commit's message for the derivation and the measured impact.
+    return freeSpacePathLoss * 0.5 * (x * x + y * y);
 }
 
 } // namespace physicallayer
